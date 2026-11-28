@@ -22,8 +22,8 @@
  * Title:        muriscv_nn_functions.h
  * Description:  Public header file for MURISCV NN Library
  *
- * $Date:        15 October 2026
- * $Revision:    V.19.2.0
+ * $Date:        24 November 2026
+ * $Revision:    V.19.2.1
  *
  * Target :  Arm(R) M-Profile Architecture
  * -------------------------------------------------------------------- */
@@ -1085,20 +1085,18 @@ int32_t muriscv_nn_convolve_1_x_n_s4_get_buffer_size(const muriscv_nn_conv_param
  *        -# muriscv_nn_depthwise_conv_s8()
  *        -# muriscv_nn_depthwise_conv_3x3_s8() - Cortex-M CPUs with DSP extension only
  *        -# muriscv_nn_depthwise_conv_s8_opt()
- *    - Check details of muriscv_nn_depthwise_conv_s8_opt() for potential data that can be accessed outside of the
- * boundary.
  */
 muriscv_nn_status muriscv_nn_depthwise_conv_wrapper_s8(const muriscv_nn_context *ctx,
-                                                       const muriscv_nn_dw_conv_params *dw_conv_params,
-                                                       const muriscv_nn_per_channel_quant_params *quant_params,
-                                                       const muriscv_nn_dims *input_dims,
-                                                       const int8_t *input_data,
-                                                       const muriscv_nn_dims *filter_dims,
-                                                       const int8_t *filter_data,
-                                                       const muriscv_nn_dims *bias_dims,
-                                                       const int32_t *bias_data,
-                                                       const muriscv_nn_dims *output_dims,
-                                                       int8_t *output_data);
+                                                  const muriscv_nn_dw_conv_params *dw_conv_params,
+                                                  const muriscv_nn_per_channel_quant_params *quant_params,
+                                                  const muriscv_nn_dims *input_dims,
+                                                  const int8_t *input_data,
+                                                  const muriscv_nn_dims *filter_dims,
+                                                  const int8_t *filter_data,
+                                                  const muriscv_nn_dims *bias_dims,
+                                                  const int32_t *bias_data,
+                                                  const muriscv_nn_dims *output_dims,
+                                                  int8_t *output_data);
 
 /**
  * @brief Wrapper function to pick the right optimized s4 depthwise convolution function
@@ -1525,12 +1523,6 @@ muriscv_nn_status muriscv_nn_depthwise_conv_3x3_s8(const muriscv_nn_context *ctx
  *                                                      ch_mult != 1
  *                <code>MURISCV_NN_SUCCESS</code> - Successful operation
  *
- * @note       If number of channels is not a multiple of 4, upto 3 elements outside the boundary will be read out
- *             for the following if MVE optimizations(Arm Helium Technology) are used.
- *               - Output shift
- *               - Output multiplier
- *               - Output bias
- *               - kernel
  * @details
  *    - Supported framework: TensorFlow Lite
  *    - The following constrains on the arguments apply
@@ -1539,16 +1531,16 @@ muriscv_nn_status muriscv_nn_depthwise_conv_3x3_s8(const muriscv_nn_context *ctx
  *
  */
 muriscv_nn_status muriscv_nn_depthwise_conv_s8_opt(const muriscv_nn_context *ctx,
-                                                   const muriscv_nn_dw_conv_params *dw_conv_params,
-                                                   const muriscv_nn_per_channel_quant_params *quant_params,
-                                                   const muriscv_nn_dims *input_dims,
-                                                   const int8_t *input_data,
-                                                   const muriscv_nn_dims *filter_dims,
-                                                   const int8_t *filter_data,
-                                                   const muriscv_nn_dims *bias_dims,
-                                                   const int32_t *bias_data,
-                                                   const muriscv_nn_dims *output_dims,
-                                                   int8_t *output_data);
+                                              const muriscv_nn_dw_conv_params *dw_conv_params,
+                                              const muriscv_nn_per_channel_quant_params *quant_params,
+                                              const muriscv_nn_dims *input_dims,
+                                              const int8_t *input_data,
+                                              const muriscv_nn_dims *filter_dims,
+                                              const int8_t *filter_data,
+                                              const muriscv_nn_dims *bias_dims,
+                                              const int32_t *bias_data,
+                                              const muriscv_nn_dims *output_dims,
+                                              int8_t *output_data);
 
 /**
  * @brief Optimized s4 depthwise convolution function with constraint that in_channel equals out_channel.
@@ -1559,12 +1551,6 @@ muriscv_nn_status muriscv_nn_depthwise_conv_s8_opt(const muriscv_nn_context *ctx
  *                                                      ch_mult != 1
  *                <code>MURISCV_NN_SUCCESS</code> - Successful operation
  *
- * @note       If number of channels is not a multiple of 4, upto 3 elements outside the boundary will be read out
- *             for the following if MVE optimizations(Arm Helium Technology) are used.
- *               - Output shift
- *               - Output multiplier
- *               - Output bias
- *               - kernel
  * @details
  *    - Supported framework: TensorFlow Lite
  *    - The following constrains on the arguments apply
@@ -1573,16 +1559,16 @@ muriscv_nn_status muriscv_nn_depthwise_conv_s8_opt(const muriscv_nn_context *ctx
  *
  */
 muriscv_nn_status muriscv_nn_depthwise_conv_s4_opt(const muriscv_nn_context *ctx,
-                                                   const muriscv_nn_dw_conv_params *dw_conv_params,
-                                                   const muriscv_nn_per_channel_quant_params *quant_params,
-                                                   const muriscv_nn_dims *input_dims,
-                                                   const int8_t *input_data,
-                                                   const muriscv_nn_dims *filter_dims,
-                                                   const int8_t *filter_data,
-                                                   const muriscv_nn_dims *bias_dims,
-                                                   const int32_t *bias_data,
-                                                   const muriscv_nn_dims *output_dims,
-                                                   int8_t *output_data);
+                                              const muriscv_nn_dw_conv_params *dw_conv_params,
+                                              const muriscv_nn_per_channel_quant_params *quant_params,
+                                              const muriscv_nn_dims *input_dims,
+                                              const int8_t *input_data,
+                                              const muriscv_nn_dims *filter_dims,
+                                              const int8_t *filter_data,
+                                              const muriscv_nn_dims *bias_dims,
+                                              const int32_t *bias_data,
+                                              const muriscv_nn_dims *output_dims,
+                                              int8_t *output_data);
 
 /**
  * @brief Get the required buffer size for optimized s8 depthwise convolution
