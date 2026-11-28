@@ -22,8 +22,8 @@
  * Title:        muriscv_nn_support_functions.h
  * Description:  Public header file of support functions for MURISCV NN Library
  *
- * $Date:        02 November 2026
- * $Revision:    V.22.14.0
+ * $Date:        24 November 2026
+ * $Revision:    V.22.14.2
  *
  * Target :  Arm(R) M-Profile Architecture
  * -------------------------------------------------------------------- */
@@ -1167,27 +1167,20 @@ muriscv_nn_status muriscv_nn_vec_mat_mult_t_svdf_s8(const int8_t *lhs,
  * @return         The function returns one of the two
  *                  - Updated output pointer if an implementation is available
  *                  - NULL if no implementation is available.
- *
- * @note           If number of channels is not a multiple of 4, upto 3 elements outside the boundary will be read
- * out for the following.
- *                  - Output shift
- *                  - Output multiplier
- *                  - Output bias
- *                  - rhs
  */
 muriscv_nn_status muriscv_nn_depthwise_conv_nt_t_padded_s8(const int8_t *lhs,
-                                                           const int8_t *rhs,
-                                                           const int32_t lhs_offset,
-                                                           const int32_t active_ch,
-                                                           const int32_t total_ch,
-                                                           const int32_t *out_shift,
-                                                           const int32_t *out_mult,
-                                                           const int32_t out_offset,
-                                                           const int32_t activation_min,
-                                                           const int32_t activation_max,
-                                                           const uint16_t row_x_col,
-                                                           const int32_t *const output_bias,
-                                                           int8_t *out);
+                                                         const int8_t *rhs,
+                                                         const int32_t lhs_offset,
+                                                         const int32_t active_ch,
+                                                         const int32_t total_ch,
+                                                         const int32_t *out_shift,
+                                                         const int32_t *out_mult,
+                                                         const int32_t out_offset,
+                                                         const int32_t activation_min,
+                                                         const int32_t activation_max,
+                                                         const uint16_t row_x_col,
+                                                         const int32_t *const output_bias,
+                                                         int8_t *out);
 
 /**
  * @brief Depthwise convolution of transposed rhs matrix with 4 lhs matrices. To be used in non-padded cases.
@@ -1210,27 +1203,20 @@ muriscv_nn_status muriscv_nn_depthwise_conv_nt_t_padded_s8(const int8_t *lhs,
  * @return         The function returns one of the two
  *                  - Updated output pointer if an implementation is available
  *                  - NULL if no implementation is available.
- *
- * @note           If number of channels is not a multiple of 4, upto 3 elements outside the boundary will be read
- * out for the following.
- *                  - Output shift
- *                  - Output multiplier
- *                  - Output bias
- *                  - rhs
  */
 muriscv_nn_status muriscv_nn_depthwise_conv_nt_t_s8(const int8_t *lhs,
-                                                    const int8_t *rhs,
-                                                    const int32_t lhs_offset,
-                                                    const int32_t active_ch,
-                                                    const int32_t total_ch,
-                                                    const int32_t *out_shift,
-                                                    const int32_t *out_mult,
-                                                    const int32_t out_offset,
-                                                    const int32_t activation_min,
-                                                    const int32_t activation_max,
-                                                    const uint16_t row_x_col,
-                                                    const int32_t *const output_bias,
-                                                    int8_t *out);
+                                                  const int8_t *rhs,
+                                                  const int32_t lhs_offset,
+                                                  const int32_t active_ch,
+                                                  const int32_t total_ch,
+                                                  const int32_t *out_shift,
+                                                  const int32_t *out_mult,
+                                                  const int32_t out_offset,
+                                                  const int32_t activation_min,
+                                                  const int32_t activation_max,
+                                                  const uint16_t row_x_col,
+                                                  const int32_t *const output_bias,
+                                                  int8_t *out);
 
 /**
  * @brief Depthwise convolution of transposed rhs matrix with 4 lhs matrices. To be used in non-padded cases. rhs
@@ -1254,27 +1240,20 @@ muriscv_nn_status muriscv_nn_depthwise_conv_nt_t_s8(const int8_t *lhs,
  * @return         The function returns one of the two
  *                  - Updated output pointer if an implementation is available
  *                  - NULL if no implementation is available.
- *
- * @note           If number of channels is not a multiple of 4, upto 3 elements outside the boundary will be read
- * out for the following.
- *                  - Output shift
- *                  - Output multiplier
- *                  - Output bias
- *                  - rhs
  */
 muriscv_nn_status muriscv_nn_depthwise_conv_nt_t_s4(const int8_t *lhs,
-                                                    const int8_t *rhs,
-                                                    const int32_t lhs_offset,
-                                                    const int32_t active_ch,
-                                                    const int32_t total_ch,
-                                                    const int32_t *out_shift,
-                                                    const int32_t *out_mult,
-                                                    const int32_t out_offset,
-                                                    const int32_t activation_min,
-                                                    const int32_t activation_max,
-                                                    const uint16_t row_x_col,
-                                                    const int32_t *const output_bias,
-                                                    int8_t *out);
+                                                  const int8_t *rhs,
+                                                  const int32_t lhs_offset,
+                                                  const int32_t active_ch,
+                                                  const int32_t total_ch,
+                                                  const int32_t *out_shift,
+                                                  const int32_t *out_mult,
+                                                  const int32_t out_offset,
+                                                  const int32_t activation_min,
+                                                  const int32_t activation_max,
+                                                  const uint16_t row_x_col,
+                                                  const int32_t *const output_bias,
+                                                  int8_t *out);
 
 /**
  * @brief Depthwise convolution of transposed rhs matrix with 4 lhs matrices. To be used in non-padded cases.
@@ -1294,24 +1273,17 @@ muriscv_nn_status muriscv_nn_depthwise_conv_nt_t_s4(const int8_t *lhs,
  * @return         The function returns one of the two
  *                  - Updated output pointer if an implementation is available
  *                  - NULL if no implementation is available.
- *
- * @note           If number of channels is not a multiple of 4, upto 3 elements outside the boundary will be read
- * out for the following.
- *                  - Output shift
- *                  - Output multiplier
- *                  - Output bias
- *                  - rhs
  */
 int16_t *muriscv_nn_depthwise_conv_nt_t_s16(const int16_t *lhs,
-                                            const int8_t *rhs,
-                                            const uint16_t num_ch,
-                                            const int32_t *out_shift,
-                                            const int32_t *out_mult,
-                                            const int32_t activation_min,
-                                            const int32_t activation_max,
-                                            const uint16_t row_x_col,
-                                            const int64_t *const output_bias,
-                                            int16_t *out);
+                                        const int8_t *rhs,
+                                        const uint16_t num_ch,
+                                        const int32_t *out_shift,
+                                        const int32_t *out_mult,
+                                        const int32_t activation_min,
+                                        const int32_t activation_max,
+                                        const uint16_t row_x_col,
+                                        const int64_t *const output_bias,
+                                        int16_t *out);
 
 /**
  * @brief Row of s8 scalars multiplicated with a s8 matrix ad accumulated into a s32 rolling scratch buffer.
@@ -2343,15 +2315,21 @@ __STATIC_FORCEINLINE int32_t muriscv_nn_requantize(const int32_t val, const int3
  *
  */
 __STATIC_FORCEINLINE int32_t muriscv_nn_requantize_s64(const int64_t val,
-                                                       const int32_t reduced_multiplier,
-                                                       const int32_t shift)
+                                                   const int32_t reduced_multiplier,
+                                                   const int32_t shift)
 {
     const int64_t new_val = val * reduced_multiplier;
 
-    int32_t result = new_val >> (14 - shift); // 64->32 bit reduction
-    result = (result + 1) >> 1;               // Last shift position and insert round
+#if defined(USE_VEXT)
+    // Rounding shift right on 64 bits, in one instruction.
+    return (int32_t)__muriscv_nn_sqrshrl(new_val, 15 - shift);
+#else
+    // Keep 64 bits: this intermediate is twice the result and can exceed the int32_t range.
+    int64_t result = new_val >> (14 - shift);
+    result = (result + 1) >> 1; // Last shift position and insert round
 
-    return result;
+    return (int32_t)result;
+#endif
 }
 
 //MURISCV_NN CUSTOM CODE
