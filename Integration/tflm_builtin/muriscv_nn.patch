@@ -133,10 +133,10 @@ index db053388..de081ee0 100644
    $(BINDIR)%.bin: $(BINDIR)%
 diff --git a/tensorflow/lite/micro/tools/make/targets/muriscv_nn_makefile.inc b/tensorflow/lite/micro/tools/make/targets/muriscv_nn_makefile.inc
 new file mode 100644
-index 00000000..e5e7c7c5
+index 00000000..960e7fc8
 --- /dev/null
 +++ b/tensorflow/lite/micro/tools/make/targets/muriscv_nn_makefile.inc
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,108 @@
 +# Copyright (C) 2023 Chair of Electronic Design Automation, TUM
 +#
 +# Licensed under the Apache License, Version 2.0 (the "License");
@@ -175,7 +175,8 @@ index 00000000..e5e7c7c5
 +THIRD_PARTY_CC_HDRS += $(call recursive_find,$(MURISCV_NN_PATH)/Include,*.h)
 +INCLUDES += \
 +  -I$(MURISCV_NN_PATH)/Include \
-+  -I$(MURISCV_NN_PATH)/Include/CMSIS/NN
++  -I$(MURISCV_NN_PATH)/Include/CMSIS/NN \
++  -I$(MURISCV_NN_PATH)/Include/CMSIS/NN/Include
 +
 +# Flags requied in order to compile with RISC-V toolchains
 +PLATFORM_FLAGS := \
