@@ -79,7 +79,7 @@ jobs:
           sudo apt-get install device-tree-compiler
           mkdir build
           cd build
-          ../configure "--prefix=$RISCV"
+          CXXFLAGS="-Wno-error=maybe-uninitialized" ../configure "--prefix=$RISCV"
           make -j"$(nproc)"
           sudo make install
       - name: Clone PK Repo
