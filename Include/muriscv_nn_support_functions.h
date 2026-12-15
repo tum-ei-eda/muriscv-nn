@@ -123,6 +123,7 @@
 #define vsext_vf4_i32m2 __riscv_vsext_vf4_i32m2
 #define vsext_vf4_i32m8 __riscv_vsext_vf4_i32m8
 #define vsll_vx_i32m8 __riscv_vsll_vx_i32m8
+#define vsll_vx_i32m4 __riscv_vsll_vx_i32m4
 #define vundefined_i32m1 __riscv_vundefined_i32m1
 #define vadd_vv_i32m2 __riscv_vadd_vv_i32m2
 #define vdiv_vx_i32m8 __riscv_vdiv_vx_i32m8
@@ -1561,7 +1562,8 @@ muriscv_nn_requantize_vec(const vint32m8_t val, const q31_t multiplier, const q3
 {
     // TODO(fabianpedd): implement MURISCV_NN_USE_SINGLE_ROUNDING
 
-    vint32m8_t val_internal = vsmul_vx_i32m8(val, multiplier * (1 << LEFT_SHIFT(shift)), vl);
+    // Shift the input, not the multiplier: multiplier << shift overflows int32.
+    vint32m8_t val_internal = vsmul_vx_i32m8(vsll_vx_i32m8(val, LEFT_SHIFT(shift), vl), multiplier, vl);
 
     // TODO(fabianpedd): close, but sometimes off by 1 bit.
     // in1_off = vssra_vx_i32m8(in1_off, RIGHT_SHIFT(input_1_shift), vl);
@@ -1586,7 +1588,8 @@ muriscv_nn_requantize_vint32m4(const vint32m4_t val, const q31_t multiplier, con
 {
     // TODO(fabianpedd): implement MURISCV_NN_USE_SINGLE_ROUNDING
 
-    vint32m4_t val_internal = vsmul_vx_i32m4(val, multiplier * (1 << LEFT_SHIFT(shift)), vl);
+    // Shift the input, not the multiplier: multiplier << shift overflows int32.
+    vint32m4_t val_internal = vsmul_vx_i32m4(vsll_vx_i32m4(val, LEFT_SHIFT(shift), vl), multiplier, vl);
 
     // TODO(fabianpedd): close, but sometimes off by 1 bit.
     // in1_off = vssra_vx_i32m4(in1_off, RIGHT_SHIFT(input_1_shift), vl);
@@ -1611,11 +1614,12 @@ muriscv_nn_requantize_vint32m2(vint32m2_t val, vint32m2_t multiplier, vint32m2_t
 {
     // TODO(fabianpedd): implement MURISCV_NN_USE_SINGLE_ROUNDING
 
-    // shift = -shift;
-    vuint32m2_t u_shift = vreinterpret_v_i32m2_u32m2(vneg_v_i32m2(shift, vl));
+    // left_shift = LEFT_SHIFT(shift); right_shift = RIGHT_SHIFT(shift);
+    vuint32m2_t u_left = vreinterpret_v_i32m2_u32m2(vmax_vx_i32m2(shift, 0, vl));
+    vuint32m2_t u_shift = vreinterpret_v_i32m2_u32m2(vmax_vx_i32m2(vneg_v_i32m2(shift, vl), 0, vl));
 
-    // int32_t dividend = (int32_t)(((int64_t)multiplier * val + (1 << 30)) >> 31);
-    vint32m2_t dividend = vsmul_vv_i32m2(val, multiplier, vl);
+    // int32_t dividend = (int32_t)(((int64_t)multiplier * (val << left_shift) + (1 << 30)) >> 31);
+    vint32m2_t dividend = vsmul_vv_i32m2(vsll_vv_i32m2(val, u_left, vl), multiplier, vl);
 
     // int32_t result = dividend >> shift;
     vint32m2_t result = vsra_vv_i32m2(dividend, u_shift, vl);
