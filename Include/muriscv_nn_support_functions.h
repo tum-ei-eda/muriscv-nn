@@ -95,6 +95,8 @@
 #define vle16_v_i16m4 __riscv_vle16_v_i16m4
 #define vle16_v_i16m8 __riscv_vle16_v_i16m8
 #define vle32_v_i32m2 __riscv_vle32_v_i32m2
+#define vle32_v_i32m4 __riscv_vle32_v_i32m4
+#define vle32_v_i32m8 __riscv_vle32_v_i32m8
 #define vle8_v_i8m2 __riscv_vle8_v_i8m2
 #define vle8_v_i8mf2 __riscv_vle8_v_i8mf2
 #define vmacc_vv_i32m2 __riscv_vmacc_vv_i32m2
@@ -143,6 +145,8 @@
 #define vslide1up_vx_i32m4 __riscv_vslide1up_vx_i32m4
 #define vmin_vx_i32m4 __riscv_vmin_vx_i32m4
 #define vse32_v_i32m4 __riscv_vse32_v_i32m4
+#define vse32_v_i32m2 __riscv_vse32_v_i32m2
+#define vse32_v_i32m8 __riscv_vse32_v_i32m8
 #define vmax_vx_i32m4 __riscv_vmax_vx_i32m4
 #define vsse8_v_i8m1 __riscv_vsse8_v_i8m1
 #endif
