@@ -34,6 +34,7 @@ add_subdirectory(test_muriscv_nn_maxpool_s8) # TODO: fix
 add_subdirectory(test_muriscv_nn_maxpool_s16) # TODO: fix
 add_subdirectory(test_muriscv_nn_relu_q7) # TODO: sync?
 add_subdirectory(test_muriscv_nn_relu6_s8) # TODO: sync?
+add_subdirectory(test_muriscv_nn_requantize)
 add_subdirectory(test_muriscv_nn_softmax_s8)
 add_subdirectory(test_muriscv_nn_softmax_s8_s16)
 add_subdirectory(test_muriscv_nn_softmax_s16)
