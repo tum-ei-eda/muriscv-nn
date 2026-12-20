@@ -35,6 +35,29 @@ void setUp(void) { /* set stuff up here */ }
 
 void tearDown(void) { /* clean stuff up here */ }
 
+static void prepare_context(muriscv_nn_context *ctx,
+                            const muriscv_nn_dims *filter_dims,
+                            const muriscv_nn_fc_params *fc_params,
+                            const int8_t *kernel,
+                            const int32_t *bias)
+{
+    ctx->size = muriscv_nn_fully_connected_s8_get_buffer_size(filter_dims);
+    ctx->buf = NULL;
+    if (ctx->size > 0)
+    {
+        ctx->buf = malloc(ctx->size);
+        TEST_ASSERT_NOT_NULL(ctx->buf);
+        TEST_ASSERT_EQUAL(MURISCV_NN_SUCCESS,
+                          muriscv_nn_vector_sum_s8(ctx->buf,
+                                                   filter_dims->n,
+                                                   filter_dims->c,
+                                                   kernel,
+                                                   fc_params->input_offset,
+                                                   fc_params->filter_offset,
+                                                   bias));
+    }
+}
+
 void fully_connected_muriscv_nn_fully_connected_s8(void)
 {
     const muriscv_nn_status expected = MURISCV_NN_SUCCESS;
@@ -72,20 +95,10 @@ void fully_connected_muriscv_nn_fully_connected_s8(void)
     quant_params.multiplier = FULLY_CONNECTED_OUTPUT_MULTIPLIER;
     quant_params.shift = FULLY_CONNECTED_OUTPUT_SHIFT;
 
-    const int32_t buf_size = muriscv_nn_fully_connected_s8_get_buffer_size(&filter_dims);
-    ctx.buf = malloc(buf_size);
-    ctx.size = buf_size;
-
-#if defined(USE_VEXT)
-    int32_t *buf = ctx.buf;
-    TEST_ASSERT_EQUAL(expected,
-                      muriscv_nn_vector_sum_s8(buf,
-                                               filter_dims.n,
-                                               output_dims.c,
-                                               kernel_data,
-                                               fc_params.input_offset,
-                                               fc_params.filter_offset,
-                                               bias_data));
+    prepare_context(&ctx, &filter_dims, &fc_params, kernel_data, bias_data);
+#if defined(USE_VEXT) || defined(USE_PORTABLE_VEXT)
+    TEST_ASSERT_EQUAL(0, ctx.size);
+    TEST_ASSERT_NULL(ctx.buf);
 #endif
 
     muriscv_nn_status result = muriscv_nn_fully_connected_s8(&ctx,
@@ -103,7 +116,7 @@ void fully_connected_muriscv_nn_fully_connected_s8(void)
     if (ctx.buf)
     {
         // The caller is responsible to clear the scratch buffers for security reasons if applicable.
-        memset(ctx.buf, 0, buf_size);
+        memset(ctx.buf, 0, ctx.size);
         free(ctx.buf);
     }
     TEST_ASSERT_EQUAL(expected, result);
@@ -147,21 +160,7 @@ void fully_connected_w_zp_muriscv_nn_fully_connected_s8(void)
     quant_params.multiplier = FULLY_CONNECTED_W_ZP_OUTPUT_MULTIPLIER;
     quant_params.shift = FULLY_CONNECTED_W_ZP_OUTPUT_SHIFT;
 
-    const int32_t buf_size = muriscv_nn_fully_connected_s8_get_buffer_size(&filter_dims);
-    ctx.buf = malloc(buf_size);
-    ctx.size = buf_size;
-
-#if defined(USE_VEXT)
-    int32_t *buf = ctx.buf;
-    TEST_ASSERT_EQUAL(expected,
-                      muriscv_nn_vector_sum_s8(buf,
-                                               filter_dims.n,
-                                               output_dims.c,
-                                               kernel_data,
-                                               fc_params.input_offset,
-                                               fc_params.filter_offset,
-                                               bias_data));
-#endif
+    prepare_context(&ctx, &filter_dims, &fc_params, kernel_data, bias_data);
 
     muriscv_nn_status result = muriscv_nn_fully_connected_s8(&ctx,
                                                              &fc_params,
@@ -178,7 +177,7 @@ void fully_connected_w_zp_muriscv_nn_fully_connected_s8(void)
     if (ctx.buf)
     {
         // The caller is responsible to clear the scratch buffers for security reasons if applicable.
-        memset(ctx.buf, 0, buf_size);
+        memset(ctx.buf, 0, ctx.size);
         free(ctx.buf);
     }
     TEST_ASSERT_EQUAL(expected, result);
@@ -217,21 +216,7 @@ void fully_connected_mve_0_muriscv_nn_fully_connected_s8(void)
     quant_params.multiplier = FULLY_CONNECTED_MVE_0_OUTPUT_MULTIPLIER;
     quant_params.shift = FULLY_CONNECTED_MVE_0_OUTPUT_SHIFT;
 
-    const int32_t buf_size = muriscv_nn_fully_connected_s8_get_buffer_size(&filter_dims);
-    ctx.buf = malloc(buf_size);
-    ctx.size = buf_size;
-
-#if defined(USE_VEXT)
-    int32_t *buf = ctx.buf;
-    TEST_ASSERT_EQUAL(expected,
-                      muriscv_nn_vector_sum_s8(buf,
-                                               filter_dims.n,
-                                               output_dims.c,
-                                               kernel_data,
-                                               fc_params.input_offset,
-                                               fc_params.filter_offset,
-                                               bias_data));
-#endif
+    prepare_context(&ctx, &filter_dims, &fc_params, kernel_data, bias_data);
 
     muriscv_nn_status result = muriscv_nn_fully_connected_s8(&ctx,
                                                              &fc_params,
@@ -247,7 +232,7 @@ void fully_connected_mve_0_muriscv_nn_fully_connected_s8(void)
 
     if (ctx.buf)
     {
-        memset(ctx.buf, 0, buf_size);
+        memset(ctx.buf, 0, ctx.size);
         free(ctx.buf);
     }
     TEST_ASSERT_EQUAL(expected, result);
@@ -286,21 +271,7 @@ void fully_connected_mve_1_muriscv_nn_fully_connected_s8(void)
     quant_params.multiplier = FULLY_CONNECTED_MVE_1_OUTPUT_MULTIPLIER;
     quant_params.shift = FULLY_CONNECTED_MVE_1_OUTPUT_SHIFT;
 
-    const int32_t buf_size = muriscv_nn_fully_connected_s8_get_buffer_size(&filter_dims);
-    ctx.buf = malloc(buf_size);
-    ctx.size = buf_size;
-
-#if defined(USE_VEXT)
-    int32_t *buf = ctx.buf;
-    TEST_ASSERT_EQUAL(expected,
-                      muriscv_nn_vector_sum_s8(buf,
-                                               filter_dims.n,
-                                               output_dims.c,
-                                               kernel_data,
-                                               fc_params.input_offset,
-                                               fc_params.filter_offset,
-                                               bias_data));
-#endif
+    prepare_context(&ctx, &filter_dims, &fc_params, kernel_data, bias_data);
 
     muriscv_nn_status result = muriscv_nn_fully_connected_s8(&ctx,
                                                              &fc_params,
@@ -316,7 +287,7 @@ void fully_connected_mve_1_muriscv_nn_fully_connected_s8(void)
 
     if (ctx.buf)
     {
-        memset(ctx.buf, 0, buf_size);
+        memset(ctx.buf, 0, ctx.size);
         free(ctx.buf);
     }
     TEST_ASSERT_EQUAL(expected, result);
@@ -366,21 +337,7 @@ void fully_connected_null_bias_0_muriscv_nn_fully_connected_s8(void)
     }
     TEST_ASSERT_EQUAL(expected, ip_check);
 
-    const int32_t buf_size = muriscv_nn_fully_connected_s8_get_buffer_size(&filter_dims);
-    ctx.buf = malloc(buf_size);
-    ctx.size = buf_size;
-
-#if defined(USE_VEXT)
-    int32_t *buf = ctx.buf;
-    TEST_ASSERT_EQUAL(expected,
-                      muriscv_nn_vector_sum_s8(buf,
-                                               filter_dims.n,
-                                               output_dims.c,
-                                               kernel_data,
-                                               fc_params.input_offset,
-                                               fc_params.filter_offset,
-                                               bias_data));
-#endif
+    prepare_context(&ctx, &filter_dims, &fc_params, kernel_data, NULL);
 
     muriscv_nn_status result = muriscv_nn_fully_connected_s8(&ctx,
                                                              &fc_params,
@@ -396,7 +353,7 @@ void fully_connected_null_bias_0_muriscv_nn_fully_connected_s8(void)
 
     if (ctx.buf)
     {
-        memset(ctx.buf, 0, buf_size);
+        memset(ctx.buf, 0, ctx.size);
         free(ctx.buf);
     }
     TEST_ASSERT_EQUAL(expected, result);
@@ -435,21 +392,7 @@ void fully_connected_out_activation_muriscv_nn_fully_connected_s8(void)
     quant_params.multiplier = FULLY_CONNECTED_OUT_ACTIVATION_OUTPUT_MULTIPLIER;
     quant_params.shift = FULLY_CONNECTED_OUT_ACTIVATION_OUTPUT_SHIFT;
 
-    const int32_t buf_size = muriscv_nn_fully_connected_s8_get_buffer_size(&filter_dims);
-    ctx.buf = malloc(buf_size);
-    ctx.size = buf_size;
-
-#if defined(USE_VEXT)
-    int32_t *buf = ctx.buf;
-    TEST_ASSERT_EQUAL(expected,
-                      muriscv_nn_vector_sum_s8(buf,
-                                               filter_dims.n,
-                                               output_dims.c,
-                                               kernel_data,
-                                               fc_params.input_offset,
-                                               fc_params.filter_offset,
-                                               bias_data));
-#endif
+    prepare_context(&ctx, &filter_dims, &fc_params, kernel_data, bias_data);
 
     muriscv_nn_status result = muriscv_nn_fully_connected_s8(&ctx,
                                                              &fc_params,
@@ -465,7 +408,7 @@ void fully_connected_out_activation_muriscv_nn_fully_connected_s8(void)
 
     if (ctx.buf)
     {
-        memset(ctx.buf, 0, buf_size);
+        memset(ctx.buf, 0, ctx.size);
         free(ctx.buf);
     }
     TEST_ASSERT_EQUAL(expected, result);
@@ -509,15 +452,7 @@ void fc_per_ch_muriscv_nn_fully_connected_s8(void)
     quant_params.multiplier = (int32_t *)fc_per_ch_output_mult;
     quant_params.shift = (int32_t *)fc_per_ch_output_shift;
 
-    const int32_t buf_size = muriscv_nn_fully_connected_s8_get_buffer_size(&filter_dims);
-    ctx.buf = malloc(buf_size);
-    ctx.size = buf_size;
-
-#if defined(USE_VEXT)
-    int32_t *buf = ctx.buf;
-    muriscv_nn_vector_sum_s8(
-        buf, filter_dims.n, output_dims.c, kernel_data, fc_params.input_offset, fc_params.filter_offset, bias_data);
-#endif
+    prepare_context(&ctx, &filter_dims, &fc_params, kernel_data, bias_data);
 
     muriscv_nn_status result = muriscv_nn_fully_connected_per_channel_s8(&ctx,
                                                                          &fc_params,
@@ -554,7 +489,7 @@ void fc_per_ch_muriscv_nn_fully_connected_s8(void)
     if (ctx.buf)
     {
         // The caller is responsible to clear the scratch buffers for security reasons if applicable.
-        memset(ctx.buf, 0, buf_size);
+        memset(ctx.buf, 0, ctx.size);
         free(ctx.buf);
     }
     TEST_ASSERT_EQUAL(expected, result);
