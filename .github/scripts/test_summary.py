@@ -51,7 +51,9 @@ def job_results(job):
     if job["conclusion"] == "skipped":
         return [], None
     endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/jobs/{job['id']}/logs"
-    with subprocess.Popen(["gh", "api", endpoint], stdout=subprocess.PIPE, text=True, errors="replace") as proc:
+    # Build logs contain terminal escapes. Only parsed test records reach the summary.
+    command = ["gh", "api", "--allow-escape-sequences", endpoint]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True, errors="replace") as proc:
         results = test_results(proc.stdout)
         if proc.wait():
             return [], "Log unavailable"
