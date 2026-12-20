@@ -65,13 +65,13 @@
 #define vmv_v_x_i32m8 __riscv_vmv_v_x_i32m8
 #define vsra_vx_i32m8 __riscv_vsra_vx_i32m8
 #define vmslt_vx_i32m8_b4 __riscv_vmslt_vx_i32m8_b4
-#define vadd_vx_i32m8_m __riscv_vadd_vx_i32m8_tum
+#define vadd_vx_i32m8_m __riscv_vadd_vx_i32m8_tumu
 #define vmsgt_vv_i32m8_b4 __riscv_vmsgt_vv_i32m8_b4
 #define vand_vx_i32m4 __riscv_vand_vx_i32m4
 #define vmv_v_x_i32m4 __riscv_vmv_v_x_i32m4
 #define vsra_vx_i32m4 __riscv_vsra_vx_i32m4
 #define vmslt_vx_i32m4_b8 __riscv_vmslt_vx_i32m4_b8
-#define vadd_vx_i32m4_m __riscv_vadd_vx_i32m4_tum
+#define vadd_vx_i32m4_m __riscv_vadd_vx_i32m4_tumu
 #define vadd_vx_i32m4 __riscv_vadd_vx_i32m4
 #define vmsgt_vv_i32m4_b8 __riscv_vmsgt_vv_i32m4_b8
 #define vreinterpret_v_i32m2_u32m2 __riscv_vreinterpret_v_i32m2_u32m2
@@ -82,7 +82,7 @@
 #define vmv_v_x_i32m2 __riscv_vmv_v_x_i32m2
 #define vsra_vx_i32m2 __riscv_vsra_vx_i32m2
 #define vmslt_vx_i32m2_b16 __riscv_vmslt_vx_i32m2_b16
-#define vadd_vx_i32m2_m __riscv_vadd_vx_i32m2_tum
+#define vadd_vx_i32m2_m __riscv_vadd_vx_i32m2_tumu
 #define vand_vv_i32m2 __riscv_vand_vv_i32m2
 #define vmsgt_vv_i32m2_b16 __riscv_vmsgt_vv_i32m2_b16
 #define vsetvl_e8m8 __riscv_vsetvl_e8m8
@@ -95,6 +95,8 @@
 #define vle16_v_i16m4 __riscv_vle16_v_i16m4
 #define vle16_v_i16m8 __riscv_vle16_v_i16m8
 #define vle32_v_i32m2 __riscv_vle32_v_i32m2
+#define vle32_v_i32m4 __riscv_vle32_v_i32m4
+#define vle32_v_i32m8 __riscv_vle32_v_i32m8
 #define vle8_v_i8m2 __riscv_vle8_v_i8m2
 #define vle8_v_i8mf2 __riscv_vle8_v_i8mf2
 #define vmacc_vv_i32m2 __riscv_vmacc_vv_i32m2
@@ -123,6 +125,7 @@
 #define vsext_vf4_i32m2 __riscv_vsext_vf4_i32m2
 #define vsext_vf4_i32m8 __riscv_vsext_vf4_i32m8
 #define vsll_vx_i32m8 __riscv_vsll_vx_i32m8
+#define vsll_vx_i32m4 __riscv_vsll_vx_i32m4
 #define vundefined_i32m1 __riscv_vundefined_i32m1
 #define vadd_vv_i32m2 __riscv_vadd_vv_i32m2
 #define vdiv_vx_i32m8 __riscv_vdiv_vx_i32m8
@@ -136,12 +139,14 @@
 #define vmv_x_s_i32m1_i32 __riscv_vmv_x_s_i32m1_i32
 // #define vredsum_vs_i32m2_i32m1(a, b, c, d) __riscv_vredsum_vs_i32m2_i32m1(b, c, d)
 #define vse8_v_i8mf2 __riscv_vse8_v_i8mf2
-#define vsub_vx_i32m8_m __riscv_vsub_vx_i32m8_tum
+#define vsub_vx_i32m8_m __riscv_vsub_vx_i32m8_tumu
 #define vse16_v_i16m4 __riscv_vse16_v_i16m4
 #define vse8_v_i8m2 __riscv_vse8_v_i8m2
 #define vslide1up_vx_i32m4 __riscv_vslide1up_vx_i32m4
 #define vmin_vx_i32m4 __riscv_vmin_vx_i32m4
 #define vse32_v_i32m4 __riscv_vse32_v_i32m4
+#define vse32_v_i32m2 __riscv_vse32_v_i32m2
+#define vse32_v_i32m8 __riscv_vse32_v_i32m8
 #define vmax_vx_i32m4 __riscv_vmax_vx_i32m4
 #define vsse8_v_i8m1 __riscv_vsse8_v_i8m1
 #endif
@@ -1561,7 +1566,8 @@ muriscv_nn_requantize_vec(const vint32m8_t val, const q31_t multiplier, const q3
 {
     // TODO(fabianpedd): implement MURISCV_NN_USE_SINGLE_ROUNDING
 
-    vint32m8_t val_internal = vsmul_vx_i32m8(val, multiplier * (1 << LEFT_SHIFT(shift)), vl);
+    // Shift the input, not the multiplier: multiplier << shift overflows int32.
+    vint32m8_t val_internal = vsmul_vx_i32m8(vsll_vx_i32m8(val, LEFT_SHIFT(shift), vl), multiplier, vl);
 
     // TODO(fabianpedd): close, but sometimes off by 1 bit.
     // in1_off = vssra_vx_i32m8(in1_off, RIGHT_SHIFT(input_1_shift), vl);
@@ -1586,7 +1592,8 @@ muriscv_nn_requantize_vint32m4(const vint32m4_t val, const q31_t multiplier, con
 {
     // TODO(fabianpedd): implement MURISCV_NN_USE_SINGLE_ROUNDING
 
-    vint32m4_t val_internal = vsmul_vx_i32m4(val, multiplier * (1 << LEFT_SHIFT(shift)), vl);
+    // Shift the input, not the multiplier: multiplier << shift overflows int32.
+    vint32m4_t val_internal = vsmul_vx_i32m4(vsll_vx_i32m4(val, LEFT_SHIFT(shift), vl), multiplier, vl);
 
     // TODO(fabianpedd): close, but sometimes off by 1 bit.
     // in1_off = vssra_vx_i32m4(in1_off, RIGHT_SHIFT(input_1_shift), vl);
@@ -1611,11 +1618,12 @@ muriscv_nn_requantize_vint32m2(vint32m2_t val, vint32m2_t multiplier, vint32m2_t
 {
     // TODO(fabianpedd): implement MURISCV_NN_USE_SINGLE_ROUNDING
 
-    // shift = -shift;
-    vuint32m2_t u_shift = vreinterpret_v_i32m2_u32m2(vneg_v_i32m2(shift, vl));
+    // left_shift = LEFT_SHIFT(shift); right_shift = RIGHT_SHIFT(shift);
+    vuint32m2_t u_left = vreinterpret_v_i32m2_u32m2(vmax_vx_i32m2(shift, 0, vl));
+    vuint32m2_t u_shift = vreinterpret_v_i32m2_u32m2(vmax_vx_i32m2(vneg_v_i32m2(shift, vl), 0, vl));
 
-    // int32_t dividend = (int32_t)(((int64_t)multiplier * val + (1 << 30)) >> 31);
-    vint32m2_t dividend = vsmul_vv_i32m2(val, multiplier, vl);
+    // int32_t dividend = (int32_t)(((int64_t)multiplier * (val << left_shift) + (1 << 30)) >> 31);
+    vint32m2_t dividend = vsmul_vv_i32m2(vsll_vv_i32m2(val, u_left, vl), multiplier, vl);
 
     // int32_t result = dividend >> shift;
     vint32m2_t result = vsra_vv_i32m2(dividend, u_shift, vl);
