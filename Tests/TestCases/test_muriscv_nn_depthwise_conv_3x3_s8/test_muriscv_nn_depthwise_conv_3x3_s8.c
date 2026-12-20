@@ -104,10 +104,10 @@ void depthwise_kernel_3x3_muriscv_nn_depthwise_conv_3x3_s8(void)
     const int32_t buf_size =
         muriscv_nn_depthwise_conv_wrapper_s8_get_buffer_size(&dw_conv_params, &input_dims, &filter_dims, &output_dims);
 
-#if defined(USE_VEXT)
+#if defined(USE_VEXT) || defined(USE_PORTABLE_VEXT)
     TEST_ASSERT_TRUE(buf_size > 0);
 #else
-    TEST_ASSERT_EQUAL(buf_size, 0);
+    TEST_ASSERT_EQUAL(0, buf_size);
 #endif
 
     ctx.buf = malloc(buf_size);
@@ -208,7 +208,7 @@ void depthwise_kernel_3x3_muriscv_nn_depthwise_conv_3x3_1_s8(void)
 #if defined(USE_PEXT) || defined(USE_VEXT) || defined(USE_PORTABLE_VEXT)
     TEST_ASSERT_TRUE(buf_size > 0);
 #else
-    TEST_ASSERT_EQUAL(buf_size, 0);
+    TEST_ASSERT_EQUAL(0, buf_size);
 #endif
 
     ctx.buf = malloc(buf_size);
@@ -307,10 +307,10 @@ void depthwise_kernel_3x3_null_bias_muriscv_nn_depthwise_conv_3x3_null_bias_s8(v
     const int32_t buf_size =
         muriscv_nn_depthwise_conv_wrapper_s8_get_buffer_size(&dw_conv_params, &input_dims, &filter_dims, &output_dims);
 
-#if defined(USE_VEXT)
+#if defined(USE_VEXT) || defined(USE_PORTABLE_VEXT)
     TEST_ASSERT_TRUE(buf_size > 0);
 #else
-    TEST_ASSERT_EQUAL(buf_size, 0);
+    TEST_ASSERT_EQUAL(0, buf_size);
 #endif
 
     ctx.buf = malloc(buf_size);
@@ -409,10 +409,10 @@ void stride2pad1_muriscv_nn_depthwise_conv_3x3_s8(void)
     const int32_t buf_size =
         muriscv_nn_depthwise_conv_wrapper_s8_get_buffer_size(&dw_conv_params, &input_dims, &filter_dims, &output_dims);
 
-#if defined(USE_VEXT)
+#if defined(USE_VEXT) || defined(USE_PORTABLE_VEXT)
     TEST_ASSERT_TRUE(buf_size > 0);
 #else
-    TEST_ASSERT_EQUAL(buf_size, 0);
+    TEST_ASSERT_EQUAL(0, buf_size);
 #endif
 
     ctx.buf = malloc(buf_size);
@@ -441,7 +441,7 @@ void stride2pad1_muriscv_nn_depthwise_conv_3x3_s8(void)
 
 void buffer_size_mve_muriscv_nn_depthwise_conv_3x3_s8(void)
 {
-#if defined(USE_VEXT)
+#if defined(USE_VEXT) || defined(USE_PORTABLE_VEXT)
     muriscv_nn_dw_conv_params conv_params;
     muriscv_nn_dims input_dims;
     muriscv_nn_dims filter_dims;
