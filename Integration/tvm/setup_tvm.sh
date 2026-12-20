@@ -32,14 +32,32 @@ read -r -a BUILDS <<< "${TVM_BUILDS:-mlf mlf_vext mlf_pext}"
 echo "Download and install TVM sources."
 python3 -m venv .venv
 source .venv/bin/activate
-TVM_VERSION=${TVM_VERSION:-"0.16.0"}
+TVM_VERSION=${TVM_VERSION:-}
 # Prefer the local development fork when it is available. Set TVM_SOURCE_DIR
 # explicitly to select a different source checkout.
 TVM_SOURCE_DIR=${TVM_SOURCE_DIR:-"$PWD/tvm_fork"}
+# CI and clean local checkouts use the fork revision containing the CMSIS-NN FC fix.
+if [[ -z "$TVM_VERSION" && ! -d "$TVM_SOURCE_DIR/python/tvm" ]]; then
+  tvm_commit=98fd6b8a4d6da9fe6995e6e2c77650a22d69c31a
+  TVM_SOURCE_DIR="$PWD/.venv/tvm-$tvm_commit"
+  if [[ ! -d "$TVM_SOURCE_DIR/.git" ]]; then
+    git init "$TVM_SOURCE_DIR"
+  fi
+  if ! git -C "$TVM_SOURCE_DIR" cat-file -e "$tvm_commit^{commit}" 2>/dev/null; then
+    git -C "$TVM_SOURCE_DIR" fetch --depth 1 https://github.com/PhilippvK/tvm.git "$tvm_commit"
+  fi
+  git -C "$TVM_SOURCE_DIR" checkout --detach "$tvm_commit"
+  git -C "$TVM_SOURCE_DIR" submodule update --init --recursive --depth 1 -- \
+    3rdparty/dlpack 3rdparty/dmlc-core 3rdparty/rang 3rdparty/libbacktrace 3rdparty/vta-hw
+  cmake -S "$TVM_SOURCE_DIR" -B "$TVM_SOURCE_DIR/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DUSE_LLVM=llvm-config -DUSE_MICRO=ON -DUSE_CMSISNN=ON
+  cmake --build "$TVM_SOURCE_DIR/build" --target tvm tvm_runtime --parallel "${TVM_BUILD_JOBS:-$(nproc)}"
+fi
 if [[ -d "$TVM_SOURCE_DIR/python/tvm" ]]; then
   export PYTHONPATH="$TVM_SOURCE_DIR/python"
   export TVM_LIBRARY_PATH="$TVM_SOURCE_DIR/build"
-  python -m pip install -r requirements.txt
+  python "$TVM_SOURCE_DIR/python/gen_requirements.py"
+  python -m pip install -r "$TVM_SOURCE_DIR/python/requirements/core.txt" -r requirements.txt
   python -c 'import tvm; print("Using TVM:", tvm.__file__)'
 elif [[ "$TVM_VERSION" == "stable" ]]
 then
