@@ -15,7 +15,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
+  spike:
+    uses: ./.github/workflows/build_spike.yml
   TFLM_Built_In_Tests_with_Patch:
+    needs: spike
     strategy:
       fail-fast: false
       matrix:
@@ -117,11 +120,7 @@ jobs:
         with:
           path: ./Sim/Spike/bin
           fail-on-cache-miss: true
-          key: spike-binaries-${{ steps.dates.outputs.today }}
-          restore-keys: |
-            spike-binaries-${{ steps.dates.outputs.yesterday }}
-            spike-binaries-${{ steps.dates.outputs.date }}
-            spike-binaries-
+          key: ${{ needs.spike.outputs.cache_key }}
       - name: Download TFLM
         working-directory: ./Integration/tflm_builtin
         run: |
@@ -142,6 +141,7 @@ jobs:
           ${{ matrix.config.arch }} ${{ matrix.config.vlen }} ${{ matrix.config.elen }}
           ${{ matrix.config.sim }}
   TVM_Integration_Tests:
+    needs: spike
     strategy:
       fail-fast: false
       matrix:
@@ -243,11 +243,7 @@ jobs:
         with:
           path: ./Sim/Spike/bin
           fail-on-cache-miss: true
-          key: spike-binaries-${{ steps.dates.outputs.today }}
-          restore-keys: |
-            spike-binaries-${{ steps.dates.outputs.yesterday }}
-            spike-binaries-${{ steps.dates.outputs.date }}
-            spike-binaries-
+          key: ${{ needs.spike.outputs.cache_key }}
       - name: TVM Integration Test AWW for ${{ matrix.config.arch }} muRISCV-NN with
           ${{ matrix.config.toolchain }}, VLEN = ${{ matrix.config.vlen }}, ELEN =
           ${{ matrix.config.elen }}, SIM = ${{ matrix.config.sim }}
@@ -308,6 +304,7 @@ jobs:
         env:
           TVM_VERSION: ${{ matrix.tvm_version }}
   TFLM_Integration_Tests:
+    needs: spike
     strategy:
       fail-fast: false
       matrix:
@@ -403,11 +400,7 @@ jobs:
         with:
           path: ./Sim/Spike/bin
           fail-on-cache-miss: true
-          key: spike-binaries-${{ steps.dates.outputs.today }}
-          restore-keys: |
-            spike-binaries-${{ steps.dates.outputs.yesterday }}
-            spike-binaries-${{ steps.dates.outputs.date }}
-            spike-binaries-
+          key: ${{ needs.spike.outputs.cache_key }}
       - name: Install TFLM dependencies
         run: |
           sudo apt-get install python3-setuptools

@@ -2,147 +2,80 @@
 name: Build Spike
 on:
   schedule:
-    # 6am UTC is 7am Central European Time (CET) or 8am Central European Summer Time (CEST).
     - cron: 0 7 * * SAT
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      cache_key:
+        description: Cache containing the verified Spike and proxy kernels
+        value: ${{ jobs.Build_Spike.outputs.cache_key }}
 jobs:
   Build_Spike:
     runs-on: ubuntu-22.04
-    strategy:
-      matrix:
-        spike_ref: [master]
-        pk_ref: [abadfdc507d5a75b6272dc360e70a80a510c758a]
+    concurrency: spike-cache-${{ github.ref }}
+    outputs:
+      cache_key: ${{ steps.cache.outputs.cache-primary-key }}
+    env:
+      SPIKE_REF: cc3c6dc7eb19b048969d1e9ece1cc6d1a3d74f87
+      PK_REF: 9c61d29846d8521d9487a57739330f9682d5b542
     steps:
-      - name: Remove unused software
-        run: |
-          echo "Available storage before:"
-          sudo df -h
-          echo
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --force
-          sudo docker builder prune
-          echo "Available storage after:"
-          sudo df -h
-          echo
-      # - name: Maximize build space
-      #   uses: easimon/maximize-build-space@master
-      #   with:
-      #     root-reserve-mb: 32768
-      #     temp-reserve-mb: 4096
-      #     remove-dotnet: 'true'
-      #     remove-android: 'true'
-      #     remove-haskell: 'true'
-      #     remove-codeql: 'true'
       - uses: actions/checkout@v7
-      - name: Get dates
-        id: dates
-        run: |
-          {
-            echo "today=$(date +'%Y-%m-%d')"
-            echo "yesterday=$(date +'%Y-%m-%d' -d yesterday)"
-            echo "date=$(date +'%Y-%m-%d' -d 'last saturday')"
-          } >> "$GITHUB_OUTPUT"
-      - name: Download Cached GCC Binaries
-        id: cache-gcc
+      - name: Check for verified simulator binaries
+        id: cache
         uses: actions/cache/restore@v6
-        env:
-          cache-name: cache-gcc-binaries
+        with:
+          path: ./Sim/Spike/bin
+          key: spike-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/build_spike.yml') }}
+          lookup-only: true
+      - name: Make room for the toolchain cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Download cached compilers
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
         with:
           path: |
             ./Toolchain
             !./Toolchain/*.sh
+          key: gcc-binaries-
+          restore-keys: gcc-binaries-
           fail-on-cache-miss: true
-          key: gcc-binaries-${{ steps.dates.outputs.today }}
-          restore-keys: |
-            gcc-binaries-${{ steps.dates.outputs.yesterday }}
-            gcc-binaries-${{ steps.dates.outputs.date }}
-            gcc-binaries-
-      - name: Install BOOST
+      - name: Build Spike and verify all proxy kernel ABIs
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        working-directory: Sim/Spike
         run: |
-          sudo apt-get install libboost-all-dev
-          printf '%s\n' /usr/lib/x86_64-linux-gnu/*regex*
-      - name: Clone Spike Repo
-        working-directory: ./Sim/Spike
-        run: |
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler libboost-regex-dev libboost-system-dev
           git clone https://github.com/riscv-software-src/riscv-isa-sim.git
-          git -C riscv-isa-sim checkout ${{ matrix.spike_ref }}
+          git -C riscv-isa-sim checkout "$SPIKE_REF"
           git -C riscv-isa-sim submodule update --init --recursive
-      - name: Build Spike
-        working-directory: ./Sim/Spike/riscv-isa-sim
-        run: |
-          export RISCV=/home/runner/work/muriscv-nn/muriscv-nn/Toolchain/rv32gcv
-          export PATH=$PATH:$RISCV/bin
-          echo "$PATH"
-          sudo apt-get install device-tree-compiler
-          mkdir build
-          cd build
-          CXXFLAGS="-Wno-error=maybe-uninitialized" ../configure "--prefix=$RISCV"
-          make -j"$(nproc)"
-          sudo make install
-      - name: Clone PK Repo
-        working-directory: ./Sim/Spike
-        run: |
+          mkdir riscv-isa-sim/build
+          (cd riscv-isa-sim/build && CXXFLAGS="-g0 -Wno-error=maybe-uninitialized" ../configure && make -j"$(nproc)" spike)
+          cp riscv-isa-sim/build/spike bin/
+
           git clone https://github.com/riscv-software-src/riscv-pk.git
-          git -C riscv-pk checkout ${{ matrix.pk_ref }}
-      - name: Build PK for ilp32d
-        working-directory: ./Sim/Spike/riscv-pk
-        run: |
-          export RISCV=/home/runner/work/muriscv-nn/muriscv-nn/Toolchain/rv32gc
-          export PATH=$PATH:$RISCV/bin
-          echo "$PATH"
-          mkdir build
-          cd build
-          ../configure "--prefix=$RISCV" --host=riscv32-unknown-elf --with-arch=rv32gc_zicsr_zifencei --with-abi=ilp32d
-          make -j"$(nproc)"
-          sudo make install
-      - name: Copy Spike and PK binaries to correct location
-        working-directory: ./Sim/Spike/bin
-        run: |
-          cp ../riscv-isa-sim/build/spike spike
-          cp ../riscv-pk/build/pk pk_ilp32d
-          ls
-      - name: Build PK for lp64d
-        working-directory: ./Sim/Spike/riscv-pk
-        run: |
-          rm -r build
-          export RISCV=/home/runner/work/muriscv-nn/muriscv-nn/Toolchain/rv64gc
-          export PATH=$PATH:$RISCV/bin
-          echo "$PATH"
-          mkdir build
-          cd build
-          ../configure "--prefix=$RISCV" --host=riscv64-unknown-elf --with-arch=rv64gc_zicsr_zifencei --with-abi=lp64d
-          make -j"$(nproc)"
-          sudo make install
-      - name: Copy Spike and PK binaries to correct location
-        working-directory: ./Sim/Spike/bin
-        run: |
-          cp ../riscv-pk/build/pk pk_lp64d
-          ls
-      - name: Build PK for ilp32
-        working-directory: ./Sim/Spike/riscv-pk
-        run: |
-          rm -r build
-          export RISCV=/home/runner/work/muriscv-nn/muriscv-nn/Toolchain/rv32im_zve32x
-          export PATH=$PATH:$RISCV/bin
-          echo "$PATH"
-          mkdir build
-          cd build
-          ../configure "--prefix=$RISCV" --host=riscv32-unknown-elf --with-arch=rv32im_zicsr_zifencei --with-abi=ilp32
-          make -j"$(nproc)"
-          sudo make install
-      - name: PK Binary to correct location
-        working-directory: ./Sim/Spike/bin
-        run: |
-          cp ../riscv-pk/build/pk pk_ilp32
-          ls
-      - name: Setup Spike Cache
-        id: cache-Spike
+          git -C riscv-pk checkout "$PK_REF"
+          for config in 'rv32gc ilp32d' 'rv64gc lp64d' 'rv32im ilp32'; do
+            read -r arch abi <<< "$config"
+            prefix="$GITHUB_WORKSPACE/Toolchain/$arch/bin/riscv${arch:2:2}-unknown-elf"
+            mkdir "riscv-pk/build-$abi"
+            (
+              cd "riscv-pk/build-$abi"
+              export PATH="${prefix%/*}:$PATH"
+              ../configure --host="$(basename "$prefix")" --with-arch="${arch}_zicsr_zifencei" --with-abi="$abi"
+              make -j"$(nproc)" pk
+            )
+            cp "riscv-pk/build-$abi/pk" "bin/pk_$abi"
+            "$prefix-gcc" -march="${arch}_zicsr_zifencei" -mabi="$abi" -x c -o smoke.elf - <<'C'
+          #include <stdio.h>
+          int main(void) { puts("guest reached main"); return 0; }
+          C
+            ./run.sh ./smoke.elf "$arch" | tr -d '\r' | grep -Fx 'guest reached main'
+          done
+      - name: Save verified simulator binaries
+        if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
-        env:
-          cache-name: cache-spike-binaries
         with:
           path: ./Sim/Spike/bin
-          key: spike-binaries-${{ steps.dates.outputs.today }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
