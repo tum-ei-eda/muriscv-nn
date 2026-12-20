@@ -17,28 +17,37 @@
 # limitations under the License.
 #
 
-# Positional arguments:
-# $1 - path to binary file
-# $2 - arch string, i.e. rv32gc or rv32gcv or rv32gcp
-# $3 - VLEN, from 64 to 1024 (only applicable if arch string is rv32gcv)
-# $3 - ELEN, either 32 or 64 (only applicable if arch string is rv32gcv)
-# Example call to invoke Spike:
-# ./run.sh my_binary.elf rv32gcv 256 64
+# run.sh <elf> <architecture> [VLEN ELEN] [application arguments...]
+set -euo pipefail
 
-set -e
+die() { echo "Spike: $*" >&2; exit 1; }
+(( $# >= 2 )) || die "expected an ELF path and architecture"
+elf=$1
+arch=$2
+vlen=${3:-}
+elen=${4:-}
+bin="$(dirname "${BASH_SOURCE[0]}")/bin"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "$arch" in
+  rv32gc|rv32gcp|rv32gcv) abi=ilp32d ;;
+  rv64gc) abi=lp64d ;;
+  rv32im|rv32imv|rv32imzve32x|rv32im_zicsr_zifencei_zve32x|rv32im_zicsr_zifencei_zve32x_zve64x) abi=ilp32 ;;
+  *) die "unsupported architecture '$arch'" ;;
+esac
 
-if [[ $2 == "rv32gc" || $2 == "rv32gcp" ]]; then
-  $SCRIPT_DIR/bin/spike --isa=$2_zicntr_zihpm $SCRIPT_DIR/bin/pk_ilp32d $1
-elif [[ $2 == "rv32gcv" ]]; then
-  $SCRIPT_DIR/bin/spike --isa=$2_zicntr_zihpm_zve${4}d_zvl${3}b $SCRIPT_DIR/bin/pk_ilp32d $1
-elif [[ $2 == "rv32im" ]]; then
-  $SCRIPT_DIR/bin/spike --isa=$2_zicntr_zihpm $SCRIPT_DIR/bin/pk_ilp32 $1
-elif [[ $2 == "rv32imv" ]]; then
-  $SCRIPT_DIR/bin/spike --isa=$2_zicntr_zihpm_zve${4}d_zvl${3}b $SCRIPT_DIR/bin/pk_ilp32 $1
-elif [[ $2 == "rv32imzve32x" ]]; then
-  $SCRIPT_DIR/bin/spike --isa=$2_zicntr_zihpm_zvl${3}b $SCRIPT_DIR/bin/pk_ilp32 $1
-else
-  echo "Unsupported arch string $2"
-fi
+isa=$arch
+case "$arch" in
+  rv32gcv|rv32imv|*zve*)
+    case "$vlen" in 64|128|256|512|1024|2048|4096) ;; *) die "unsupported VLEN '$vlen' for $arch" ;; esac
+    case "$elen" in 32|64) ;; *) die "unsupported ELEN '$elen' for $arch" ;; esac
+    if [[ $arch == rv32gcv ]]; then
+      [[ $elen == 64 && $vlen -ge 128 ]] || die "full V requires ELEN 64 and VLEN >= 128"
+    else
+      [[ $arch != *zve64x || $elen == 64 ]] || die "$arch requires ELEN 64"
+      isa="rv32im_zicsr_zifencei_zve${elen}x"
+    fi
+    isa+="_zvl${vlen}b" ;;
+  rv32im) isa+="_zicsr_zifencei" ;;
+esac
+
+exec "$bin/spike" "--isa=${isa}_zicntr_zihpm" "$bin/pk_$abi" "$elf" "${@:5}"

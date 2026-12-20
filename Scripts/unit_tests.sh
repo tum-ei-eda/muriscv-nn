@@ -33,8 +33,8 @@ USE_PORTABLE=OFF
 USE_VEXT=OFF
 USE_PEXT=OFF
 USE_IMV=OFF
-BUILD_FLAGS=""
-SIM_FLAGS=""
+BUILD_FLAGS=()
+SIM_FLAGS=()
 SIM=""
 VLEN=""
 ELEN=""
@@ -44,18 +44,18 @@ while getopts 't:xvpis:b:l:e:h' flag; do
   case "${flag}" in
     t) TOOLCHAIN="${OPTARG}" ;;
     x) USE_PORTABLE=ON
-       BUILD_FLAGS="${BUILD_FLAGS} -x" ;;
+       BUILD_FLAGS+=(-x) ;;
     v) USE_VEXT=ON
-       BUILD_FLAGS="${BUILD_FLAGS} -v" ;;
+       BUILD_FLAGS+=(-v) ;;
     p) USE_PEXT=ON
-       BUILD_FLAGS="${BUILD_FLAGS} -p" ;;
+       BUILD_FLAGS+=(-p) ;;
     i) USE_IMV=ON
-       BUILD_FLAGS="${BUILD_FLAGS} -i" ;;
+       BUILD_FLAGS+=(-i) ;;
     s) SIM="${OPTARG}"
-       SIM_FLAGS="-s ${SIM}" ;;
+       SIM_FLAGS=(-s "$SIM") ;;
     b) BUILD_TYPE="${OPTARG}" ;;
-    l) VLEN="-l ${OPTARG}";;
-    e) ELEN="-e ${OPTARG}";;
+    l) VLEN="${OPTARG}";;
+    e) ELEN="${OPTARG}";;
     h | *) echo "Provide correct arguments.  Ex:  ./unit_tests.sh -t (GCC/LLVM/x86) -v -s (Spike/OVPsim) -l 1024"
        echo "-t : toolchain to use"
        echo "-x : enable portable mode"
@@ -66,7 +66,8 @@ while getopts 't:xvpis:b:l:e:h' flag; do
        echo "-s : Select simulator.  If unused, executes natively"
        echo "-l : Vector Length"
        echo "-e : Element width"
-       exit;;
+       [[ $flag == h ]] && exit 0
+       exit 1;;
   esac
 done
 
@@ -131,17 +132,9 @@ fi
 ############# Build and Test on Desired Configuration  #########################
 ################################################################################
 
-echo -t ${TOOLCHAIN} ${BUILD_FLAGS} ${BUILD_TYPE} ${SIM_FLAGS}
+if [[ -n $VLEN ]]; then SIM_FLAGS+=(-l "$VLEN"); fi
+if [[ -n $ELEN ]]; then SIM_FLAGS+=(-e "$ELEN"); fi
 
-
-if ./build.sh -t ${TOOLCHAIN} ${BUILD_FLAGS} ${SIM_FLAGS} ${VLEN} ${ELEN} -b ${BUILD_TYPE};then
-    make -j "$(nproc)" -C ${BUILD_DIR}
-    (
-      cd ${BUILD_DIR}
-      ctest --verbose
-    )
-else
-    echo "Build Error.  Check configuration with ./build.sh script"
-fi
-
-exit 0
+./build.sh -t "$TOOLCHAIN" "${BUILD_FLAGS[@]}" "${SIM_FLAGS[@]}" -b "$BUILD_TYPE"
+cd "$BUILD_DIR"
+ctest --verbose --no-tests=error

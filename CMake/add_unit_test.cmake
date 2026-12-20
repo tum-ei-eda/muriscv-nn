@@ -42,7 +42,8 @@ macro(add_muriscv_nn_unit_test TEST_NAME)
     elseif(${SIMULATOR} STREQUAL "Spike")
       add_test(
         NAME ${TEST_NAME}
-        COMMAND ${PROJECT_SOURCE_DIR}/Sim/Spike/run.sh ./${TEST_NAME}.elf ${RISCV_ARCH} ${VLEN} ${ELEN}
+        COMMAND python3 ${PROJECT_SOURCE_DIR}/Scripts/check_unity.py ${PROJECT_SOURCE_DIR}/Sim/Spike/run.sh
+                ./${TEST_NAME}.elf ${RISCV_ARCH} ${VLEN} ${ELEN}
         WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
       )
     elseif(${SIMULATOR} STREQUAL "ETISS")

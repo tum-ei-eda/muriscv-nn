@@ -15,6 +15,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
+  spike:
+    uses: ./.github/workflows/build_spike.yml
   Test_x86:
     runs-on: ubuntu-22.04
     steps:
@@ -42,6 +44,8 @@ jobs:
       #     remove-haskell: 'true'
       #     remove-codeql: 'true'
       - uses: actions/checkout@v7
+      - name: Check Spike launcher and Unity validation
+        run: python3 Tests/test_spike_runner.py
       - name: Run Scalar Tests on x86
         working-directory: ./Scripts
         run: |
@@ -51,6 +55,7 @@ jobs:
         run: |
           ./smoke_tests.sh
   Test_RISCV:
+    needs: spike
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -135,11 +140,7 @@ jobs:
         with:
           path: ./Sim/Spike/bin
           fail-on-cache-miss: true
-          key: spike-binaries-${{ steps.dates.outputs.today }}
-          restore-keys: |
-            spike-binaries-${{ steps.dates.outputs.yesterday }}
-            spike-binaries-${{ steps.dates.outputs.date }}
-            spike-binaries-
+          key: ${{ needs.spike.outputs.cache_key }}
       - name: Check Spike
         run: |
           ls ./Sim/Spike/
