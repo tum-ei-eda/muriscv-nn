@@ -67,8 +67,7 @@ int32_t muriscv_nn_fully_connected_s8_get_buffer_size_mve(const muriscv_nn_dims 
 int32_t muriscv_nn_fully_connected_s8_get_buffer_size(const muriscv_nn_dims *filter_dims)
 {
 #if defined(USE_VEXT) || defined(USE_PORTABLE_VEXT)
-    // The RISC-V vector kernels apply the input offset directly during accumulation.
-    return muriscv_nn_fully_connected_s8_get_buffer_size_default(filter_dims);
+    return muriscv_nn_fully_connected_s8_get_buffer_size_mve(filter_dims);
 #elif defined(USE_PEXT)
     return muriscv_nn_fully_connected_s8_get_buffer_size_dsp(filter_dims);
 #elif defined(USE_COREV) || defined(USE_MNN)

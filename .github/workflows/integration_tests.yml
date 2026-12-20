@@ -140,20 +140,39 @@ jobs:
           ${{ matrix.config.portable }} ${{ matrix.config.mode }} ${{ matrix.config.toolchain }}
           ${{ matrix.config.arch }} ${{ matrix.config.vlen }} ${{ matrix.config.elen }}
           ${{ matrix.config.sim }}
+  TVM_Models:
+    runs-on: ubuntu-22.04
+    outputs:
+      cache_key: ${{ steps.models.outputs.cache-primary-key }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check generated TVM model cache
+        id: models
+        uses: actions/cache/restore@v6
+        with:
+          path: Integration/tvm/*/mlf*
+          key: tvm-models-${{ hashFiles('Integration/tvm/setup_tvm.sh', 'Integration/tvm/requirements.txt', 'Integration/tvm/*/*.tflite') }}
+          lookup-only: true
+      - name: Generate scalar and RVV models with the pinned TVM fork
+        if: steps.models.outputs.cache-hit != 'true'
+        working-directory: Integration/tvm
+        env:
+          TVM_BUILDS: mlf mlf_vext
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm-dev ninja-build
+          ./setup_tvm.sh
+      - name: Save generated models
+        if: steps.models.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: Integration/tvm/*/mlf*
+          key: ${{ steps.models.outputs.cache-primary-key }}
   TVM_Integration_Tests:
-    needs: spike
+    needs: [spike, TVM_Models]
     strategy:
       fail-fast: false
       matrix:
-        tvm_version:
-          - 0.15.0
-          - 0.16.0
-          - 0.17.0
-          # - 0.18.0  # buggy tvmc
-          # - 0.19.0  # no microtvm support
-          # TODO: fix native segfault
-          # TODO: add custom tvm 0.19.0 version?
-          # TODO: add fork with custom optimizations
         config:
           - {vext_flag: '', portable_flag: '', pext_flag: '', toolchain: x86, arch: '',
              vlen: 0, elen: 0, sim: Native}
@@ -205,6 +224,12 @@ jobs:
       #     remove-haskell: 'true'
       #     remove-codeql: 'true'
       - uses: actions/checkout@v7
+      - name: Restore generated TVM models
+        uses: actions/cache/restore@v6
+        with:
+          path: Integration/tvm/*/mlf*
+          key: ${{ needs.TVM_Models.outputs.cache_key }}
+          fail-on-cache-miss: true
       - name: Get dates
         id: dates
         run: |
@@ -252,8 +277,6 @@ jobs:
         run: ./run_tvm_integration_tests.sh ${{ matrix.config.vext_flag }} ${{ matrix.config.portable_flag }}
           ${{ matrix.config.pext_flag }} -t ${{ matrix.config.toolchain }} -l ${{ matrix.config.vlen }}
           -e ${{ matrix.config.elen }} -s ${{ matrix.config.sim }} -b aww
-        env:
-          TVM_VERSION: ${{ matrix.tvm_version }}
       - name: TVM Integration Test VWW for ${{ matrix.config.arch }} muRISCV-NN with
           ${{ matrix.config.toolchain }}, VLEN = ${{ matrix.config.vlen }}, ELEN =
           ${{ matrix.config.elen }}, SIM = ${{ matrix.config.sim }}
@@ -262,8 +285,6 @@ jobs:
         run: ./run_tvm_integration_tests.sh ${{ matrix.config.vext_flag }} ${{ matrix.config.portable_flag }}
           ${{ matrix.config.pext_flag }} -t ${{ matrix.config.toolchain }} -l ${{ matrix.config.vlen }}
           -e ${{ matrix.config.elen }} -s ${{ matrix.config.sim }} -b vww -S
-        env:
-          TVM_VERSION: ${{ matrix.tvm_version }}
       - name: TVM Integration Test RESNET for ${{ matrix.config.arch }} muRISCV-NN
           with ${{ matrix.config.toolchain }}, VLEN = ${{ matrix.config.vlen }}, ELEN
           = ${{ matrix.config.elen }}, SIM = ${{ matrix.config.sim }}
@@ -272,8 +293,6 @@ jobs:
         run: ./run_tvm_integration_tests.sh ${{ matrix.config.vext_flag }} ${{ matrix.config.portable_flag }}
           ${{ matrix.config.pext_flag }} -t ${{ matrix.config.toolchain }} -l ${{ matrix.config.vlen }}
           -e ${{ matrix.config.elen }} -s ${{ matrix.config.sim }} -b ic -S
-        env:
-          TVM_VERSION: ${{ matrix.tvm_version }}
       - name: Diagnose native IC segfault
         if: failure() && matrix.config.sim == 'Native'
         working-directory: ./build/Integration/tvm/ic
@@ -301,8 +320,6 @@ jobs:
         run: ./run_tvm_integration_tests.sh ${{ matrix.config.vext_flag }} ${{ matrix.config.portable_flag }}
           ${{ matrix.config.pext_flag }} -t ${{ matrix.config.toolchain }} -l ${{ matrix.config.vlen }}
           -e ${{ matrix.config.elen }} -s ${{ matrix.config.sim }} -b toy -S
-        env:
-          TVM_VERSION: ${{ matrix.tvm_version }}
   TFLM_Integration_Tests:
     needs: spike
     strategy:
