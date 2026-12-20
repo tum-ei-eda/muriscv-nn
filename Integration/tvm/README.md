@@ -9,12 +9,12 @@ The TFLite models are the same models used by the TFLM integration tests. They a
 
 ## TVM compiler
 
-On a clean checkout, `setup_tvm.sh` builds PhilippvK's TVM 0.18 fork at
-`98fd6b8a4`. Its CMSIS-NN code generator allocates the scratch buffer used by
-s8 fully connected layers on the Cortex-M55 target. The build requires CMake,
-Ninja, LLVM development files (`llvm-config`), a C++ compiler, and Python 3.10.
-CI caches the generated model libraries and shares them across the test matrix.
+On a clean checkout, `setup_tvm.sh` installs the Linux x86-64 wheel
+`tvm-philippvk==0.18.0.20261220.2` from [PhilippvK's wheel index](https://philippvk.github.io/tlc-pack.github.io/wheels).
+Its CMSIS-NN code generator allocates the scratch buffer used by s8 fully
+connected layers on the Cortex-M55 target. CI uses Python 3.10 and caches
+the generated model libraries across the test matrix.
 
-To use an existing build, set `TVM_SOURCE_DIR` to its checkout with the library
-in `build/`. With no local checkout selected, setting `TVM_VERSION` explicitly
-selects a published wheel.
+To use an existing TVM build, set `TVM_SOURCE_DIR` to its checkout with the
+library in `build/`. With no local checkout selected, `TVM_VERSION` selects
+a legacy wheel from the `tvm` distribution.

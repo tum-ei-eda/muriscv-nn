@@ -29,30 +29,14 @@ read -r -a TESTS <<< "${TVM_TESTS:-aww ic toy vww}"
 # List of build types
 read -r -a BUILDS <<< "${TVM_BUILDS:-mlf mlf_vext mlf_pext}"
 
-echo "Download and install TVM sources."
+echo "Set up the TVM compiler."
 python3 -m venv .venv
 source .venv/bin/activate
-TVM_VERSION=${TVM_VERSION:-}
+FORK_WHEEL_VERSION=0.18.0.20261220.2
+TVM_VERSION=${TVM_VERSION:-$FORK_WHEEL_VERSION}
 # Prefer the local development fork when it is available. Set TVM_SOURCE_DIR
 # explicitly to select a different source checkout.
 TVM_SOURCE_DIR=${TVM_SOURCE_DIR:-"$PWD/tvm_fork"}
-# CI and clean local checkouts use the fork revision containing the CMSIS-NN FC fix.
-if [[ -z "$TVM_VERSION" && ! -d "$TVM_SOURCE_DIR/python/tvm" ]]; then
-  tvm_commit=98fd6b8a4d6da9fe6995e6e2c77650a22d69c31a
-  TVM_SOURCE_DIR="$PWD/.venv/tvm-$tvm_commit"
-  if [[ ! -d "$TVM_SOURCE_DIR/.git" ]]; then
-    git init "$TVM_SOURCE_DIR"
-  fi
-  if ! git -C "$TVM_SOURCE_DIR" cat-file -e "$tvm_commit^{commit}" 2>/dev/null; then
-    git -C "$TVM_SOURCE_DIR" fetch --depth 1 https://github.com/PhilippvK/tvm.git "$tvm_commit"
-  fi
-  git -C "$TVM_SOURCE_DIR" checkout --detach "$tvm_commit"
-  git -C "$TVM_SOURCE_DIR" submodule update --init --recursive --depth 1 -- \
-    3rdparty/dlpack 3rdparty/dmlc-core 3rdparty/rang 3rdparty/libbacktrace 3rdparty/vta-hw
-  cmake -S "$TVM_SOURCE_DIR" -B "$TVM_SOURCE_DIR/build" -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release -DUSE_LLVM=llvm-config -DUSE_MICRO=ON -DUSE_CMSISNN=ON
-  cmake --build "$TVM_SOURCE_DIR/build" --target tvm tvm_runtime --parallel "${TVM_BUILD_JOBS:-$(nproc)}"
-fi
 if [[ -d "$TVM_SOURCE_DIR/python/tvm" ]]; then
   export PYTHONPATH="$TVM_SOURCE_DIR/python"
   export TVM_LIBRARY_PATH="$TVM_SOURCE_DIR/build"
@@ -67,13 +51,12 @@ elif [[ "$TVM_VERSION" == "nightly" ]]
 then
   echo "no nightly release available for TVM"
   exit 1
-elif [[ "$TVM_VERSION" != "" ]]
-then
+elif [[ "$TVM_VERSION" == "$FORK_WHEEL_VERSION" ]]; then
+  python -m pip install --only-binary=tvm-philippvk "tvm-philippvk==$TVM_VERSION" -r requirements.txt \
+    -f https://philippvk.github.io/tlc-pack.github.io/wheels
+else
   python -m pip install "tvm==$TVM_VERSION" -r requirements.txt \
     --pre -f https://philippvk.github.io/tlc-pack.github.io/wheels
-else  # same as stable
-  echo "no version specified for TVM"
-  exit 1
 fi
 python -m pip check
 
