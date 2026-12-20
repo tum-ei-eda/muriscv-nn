@@ -444,3 +444,17 @@ jobs:
         run: ./run_tflm_integration_tests.sh ${{ matrix.config.vext_flag }} ${{ matrix.config.portable_flag }}
           ${{ matrix.config.pext_flag }} -t ${{ matrix.config.toolchain }} -l ${{ matrix.config.vlen }}
           -e ${{ matrix.config.elen }} -s ${{ matrix.config.sim }} -b toy -S
+
+  summary:
+    name: Integration test summary
+    needs: [TFLM_Built_In_Tests_with_Patch, TVM_Integration_Tests, TFLM_Integration_Tests]
+    if: always()
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/test_summary.py integration
+        env:
+          GH_TOKEN: ${{ github.token }}

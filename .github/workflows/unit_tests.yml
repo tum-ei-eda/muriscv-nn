@@ -202,3 +202,17 @@ jobs:
 #      working-directory: ./Scripts
 #      run: |
 #        ./unit_tests.sh ${{ matrix.config.args }}
+
+  summary:
+    name: Unit test summary
+    needs: [Test_x86, Test_RISCV]
+    if: always()
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/test_summary.py unit
+        env:
+          GH_TOKEN: ${{ github.token }}
