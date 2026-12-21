@@ -2318,6 +2318,7 @@ __STATIC_FORCEINLINE int32_t muriscv_nn_requantize(const int32_t val, const int3
 #endif
 }
 
+//MURISCV_NN CUSTOM CODE
 /**
  * @brief           Requantize a given 64 bit value.
  * @param[in]       val                 Value to be requantized in the range {-(1<<47)} to {(1<<47) - 1}
@@ -2334,16 +2335,11 @@ __STATIC_FORCEINLINE int32_t muriscv_nn_requantize_s64(const int64_t val,
 {
     const int64_t new_val = val * reduced_multiplier;
 
-#if defined(USE_VEXT)
-    // Rounding shift right on 64 bits, in one instruction.
-    return (int32_t)__muriscv_nn_sqrshrl(new_val, 15 - shift);
-#else
     // Keep 64 bits: this intermediate is twice the result and can exceed the int32_t range.
     int64_t result = new_val >> (14 - shift);
     result = (result + 1) >> 1; // Last shift position and insert round
 
     return (int32_t)result;
-#endif
 }
 
 //MURISCV_NN CUSTOM CODE
@@ -2382,25 +2378,6 @@ __STATIC_FORCEINLINE void muriscv_nn_memcpy_q15(int16_t *dst, const int16_t *src
 }
 
 #if defined(USE_VEXT)
-/**
- * @brief           vld2q_s8() that also accepts pointers that are not 4-byte aligned.
- * @param[in]       ptr         Pointer to 32 int8 values
- * @param[in]       is_aligned  True if ptr is 4-byte aligned, as required by VLD2x
- * @return          De-interleaved even (val[0]) and odd (val[1]) elements
- *
- */
-__STATIC_FORCEINLINE int8x16x2_t muriscv_nn_vld2q_s8(const int8_t *ptr, const bool is_aligned)
-{
-    if (is_aligned)
-    {
-        return vld2q_s8(ptr);
-    }
-    const uint8x16_t even_offsets = vidupq_u8((uint32_t)0, 2);
-    int8x16x2_t res;
-    res.val[0] = vldrbq_gather_offset_s8(ptr, even_offsets);
-    res.val[1] = vldrbq_gather_offset_s8(ptr + 1, even_offsets);
-    return res;
-}
 
 //MURISCV_NN CUSTOM CODE
 /**

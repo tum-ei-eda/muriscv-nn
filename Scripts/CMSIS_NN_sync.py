@@ -308,6 +308,12 @@ def update_include_file(muriscv_filename, muriscv_path, cmsis_filename, cmsis_pa
         for i in range(len(cmsis_commentnames)):
             newline = newline.replace(cmsis_commentnames[i], muriscv_commentnames[i])
         cmsis_file_updated.append(newline)
+    # This Helium-only load helper has no callers or equivalent API in the RVV port.
+    if cmsis_filename == "arm_nnsupportfunctions.h":
+        for name, start, lines, _ in get_function_blocks(cmsis_file_updated):
+            if name == "muriscv_nn_vld2q_s8":
+                del cmsis_file_updated[start : start + len(lines)]
+                break
     for line in muriscv_file:
         muriscv_file_old.append(line)
 
