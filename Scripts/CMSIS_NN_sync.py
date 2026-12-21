@@ -650,7 +650,7 @@ def update_include_file(muriscv_filename, muriscv_path, cmsis_filename, cmsis_pa
 #########################
 
 parser = argparse.ArgumentParser(description="Sync CMSIS-NN sources and headers into muRISCV-NN.")
-parser.add_argument("--lint", action="store_true", help="Run lint_cpp.sh on C/C++ files changed by this sync.")
+parser.add_argument("--lint", action="store_true", help="Also run clang-tidy on synced C/C++ source files.")
 args = parser.parse_args()
 
 if not os.path.isdir(cmsis_dir):
@@ -772,11 +772,10 @@ update_include_file(
     "muriscv_nn_support_functions.h", muriscv_include_dir, "arm_nnsupportfunctions.h", cmsis_include_dir
 )
 
-if args.lint:
-    if changed_cpp_files:
-        result = subprocess.run(
-            [os.path.join(scripts_dir, "lint_cpp.sh"), *sorted(changed_cpp_files)],
-            cwd=muriscv_dir,
-        )
-        raise SystemExit(result.returncode)
-    print("No changed C/C++ files to lint.")
+if changed_cpp_files:
+    result = subprocess.run(
+        [os.path.join(scripts_dir, "lint_cpp.sh"), *sorted(changed_cpp_files)],
+        cwd=muriscv_dir,
+        env={**os.environ, "FORMAT_ONLY": "0" if args.lint else "1"},
+    )
+    raise SystemExit(result.returncode)

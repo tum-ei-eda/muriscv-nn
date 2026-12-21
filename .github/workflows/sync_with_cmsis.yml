@@ -29,9 +29,11 @@ jobs:
       - name: Download dependencies
         run: |
           pip install GitPython
-          pip install numpy
+          pip install numpy clang-format==18.1.8
       - name: Run Sync Script
         working-directory: ./Scripts
+        env:
+          CLANG_FORMAT: clang-format
         run: python3 CMSIS_NN_sync.py
       - name: Create Pull Request
         if: steps.sync_mode.outputs.SYNC_EXISTS == '0'
