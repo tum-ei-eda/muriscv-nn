@@ -177,6 +177,10 @@ else
   done
 fi
 
+if [[ "${FORMAT_ONLY:-0}" == "1" ]]; then
+  exit "$status"
+fi
+
 if (( ${#source_files[@]} == 0 )); then
   echo "No C/C++ source files selected for clang-tidy."
   exit "$status"

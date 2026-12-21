@@ -308,6 +308,12 @@ def update_include_file(muriscv_filename, muriscv_path, cmsis_filename, cmsis_pa
         for i in range(len(cmsis_commentnames)):
             newline = newline.replace(cmsis_commentnames[i], muriscv_commentnames[i])
         cmsis_file_updated.append(newline)
+    # This Helium-only load helper has no callers or equivalent API in the RVV port.
+    if cmsis_filename == "arm_nnsupportfunctions.h":
+        for name, start, lines, _ in get_function_blocks(cmsis_file_updated):
+            if name == "muriscv_nn_vld2q_s8":
+                del cmsis_file_updated[start : start + len(lines)]
+                break
     for line in muriscv_file:
         muriscv_file_old.append(line)
 
@@ -644,7 +650,7 @@ def update_include_file(muriscv_filename, muriscv_path, cmsis_filename, cmsis_pa
 #########################
 
 parser = argparse.ArgumentParser(description="Sync CMSIS-NN sources and headers into muRISCV-NN.")
-parser.add_argument("--lint", action="store_true", help="Run lint_cpp.sh on C/C++ files changed by this sync.")
+parser.add_argument("--lint", action="store_true", help="Also run clang-tidy on synced C/C++ source files.")
 args = parser.parse_args()
 
 if not os.path.isdir(cmsis_dir):
@@ -766,11 +772,10 @@ update_include_file(
     "muriscv_nn_support_functions.h", muriscv_include_dir, "arm_nnsupportfunctions.h", cmsis_include_dir
 )
 
-if args.lint:
-    if changed_cpp_files:
-        result = subprocess.run(
-            [os.path.join(scripts_dir, "lint_cpp.sh"), *sorted(changed_cpp_files)],
-            cwd=muriscv_dir,
-        )
-        raise SystemExit(result.returncode)
-    print("No changed C/C++ files to lint.")
+if changed_cpp_files:
+    result = subprocess.run(
+        [os.path.join(scripts_dir, "lint_cpp.sh"), *sorted(changed_cpp_files)],
+        cwd=muriscv_dir,
+        env={**os.environ, "FORMAT_ONLY": "0" if args.lint else "1"},
+    )
+    raise SystemExit(result.returncode)
