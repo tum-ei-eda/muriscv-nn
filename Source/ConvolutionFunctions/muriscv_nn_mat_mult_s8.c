@@ -81,7 +81,7 @@ int8_t *muriscv_nn_mat_mult_s8(const int8_t *input_row,
                 vint32m8_t c0 = vsext_vf4_i32m8(vle8_v_i8m2(ip_c0, vl), vl);
                 c0 = vadd_vx_i32m8(c0, col_offset, vl);
 
-                res_0 = vmacc_vv_i32m8(res_0, r0, c0, vl);
+                res_0 = vmacc_vv_i32m8_tu(res_0, r0, c0, vl);
                 ip_r0 += vl;
                 ip_c0 += vl;
                 row_len_cnt -= vl;

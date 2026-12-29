@@ -101,6 +101,7 @@
 #define vle8_v_i8mf2 __riscv_vle8_v_i8mf2
 #define vmacc_vv_i32m2 __riscv_vmacc_vv_i32m2
 #define vmacc_vv_i32m8 __riscv_vmacc_vv_i32m8
+#define vmacc_vv_i32m8_tu __riscv_vmacc_vv_i32m8_tu
 #define vmax_vv_i16m8 __riscv_vmax_vv_i16m8
 #define vmax_vv_i8m8 __riscv_vmax_vv_i8m8
 #define vmax_vx_i16m8 __riscv_vmax_vx_i16m8
