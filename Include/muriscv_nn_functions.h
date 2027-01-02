@@ -1,4 +1,4 @@
-// Modifications copyright (C) 2026 Chair of Electronic Design Automation, TUM
+// Modifications copyright (C) 2027 Chair of Electronic Design Automation, TUM
 /*
  * SPDX-FileCopyrightText: Copyright 2010-2024, 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
  *
